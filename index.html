@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-1B Extension — Document Vault &amp; Organizer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js"></script>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1f2430;--muted:#5b6472;--line:#e4e7ec;
+    --accent:#4f46e5;--accent-soft:#eef2ff;--ok:#15803d;--ok-bg:#dcfce7;--ok-line:#bbf7d0;
+    --warn:#b45309;--warn-bg:#fef3c7;--warn-line:#fde68a;--miss:#b91c1c;--miss-bg:#fee2e2;--miss-line:#fecaca;
+    --idle:#64748b;--idle-bg:#f1f5f9;--idle-line:#e2e8f0;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5;transition:background-color .25s ease,color .25s ease}
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 20px 60px;position:relative}
+  header.top{border-bottom:2px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+  h1{font-size:1.45rem;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.92rem}
+  .privacy{display:inline-block;margin-top:8px;font-size:.78rem;color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-line);padding:3px 10px;border-radius:20px}
+  .vault{background:linear-gradient(180deg,#faf9ff,#fff);border:1px solid #ddd6fe;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+  .vault .vrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .vault .vstate{font-size:.9rem;font-weight:600}
+  .vault .vstate small{font-weight:400;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .vault .vhint{font-size:.76rem;color:var(--muted);margin-top:6px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .dot.on{background:var(--ok)}.dot.off{background:#cbd5e1}
+  .btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:.85rem;font-weight:600;padding:9px 13px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  .btn.ghost{background:var(--card);color:var(--accent)}
+  .btn.subtle{background:var(--card);color:var(--muted);border-color:var(--line);font-weight:500}
+  .btn.go{background:var(--accent);border-color:var(--accent)}
+  .btn:hover{filter:brightness(1.04)}.btn:disabled{opacity:.45;cursor:default}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+  .limit{display:flex;align-items:center;gap:5px;font-size:.8rem;color:var(--muted);margin-left:auto}
+  .limit input{width:52px;border:1px solid var(--line);border-radius:7px;padding:5px 6px;font-size:.82rem}
+  .menu{position:relative;display:inline-block}
+  .menu>summary{list-style:none;cursor:pointer;display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:.85rem;font-weight:500;padding:9px 13px;border-radius:9px}
+  .menu>summary::-webkit-details-marker{display:none}
+  .menu[open]>.menulist{display:flex}
+  .menulist{display:none;position:absolute;z-index:20;top:112%;right:0;flex-direction:column;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px;min-width:260px;box-shadow:0 10px 30px rgba(20,25,40,.12)}
+  .menulist .btn{width:100%;text-align:left;background:var(--card);color:var(--ink);border-color:transparent;font-weight:500}
+  .menulist .btn:hover{background:var(--accent-soft);border-color:transparent;filter:none}
+  .menulist hr{border:none;border-top:1px solid var(--line);margin:5px 2px}
+  .steps{font-size:.8rem;color:var(--muted);margin-top:8px}
+  .steps b{color:var(--accent)}
+  .steps .stp{transition:color .2s,opacity .2s}
+  .steps .stp.active{color:var(--accent);font-weight:600}
+  .steps .stp.done{opacity:.5}
+  .drop{margin-bottom:16px;border:2px dashed #cdd3dd;border-radius:14px;background:var(--card);padding:14px;text-align:center;color:var(--muted);font-size:.88rem;transition:.15s}
+  .drop.drag{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.drop b{color:var(--ink)}
+  .summary{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:18px}
+  .prog-count{font-size:1.7rem;font-weight:700;line-height:1}.prog-count small{font-size:.95rem;font-weight:500;color:var(--muted)}
+  .prog-label{font-size:.82rem;color:var(--muted);margin-bottom:5px}
+  .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:11px}.bar>span{display:block;height:100%;background:var(--ok);width:0;transition:width .5s}
+  .scan{font-size:.8rem;color:var(--muted);margin-top:8px}.scan.big{color:var(--ink);font-weight:600}
+  h2.sec{font-size:1.05rem;margin:20px 0 12px;display:flex;justify-content:space-between;align-items:center}
+  h2.sec span.small{font-size:.78rem;color:var(--muted);font-weight:400}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:13px}
+  .doc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px 12px;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--idle)}
+  .doc.ok{border-left-color:var(--ok)}.doc.warn{border-left-color:var(--warn)}.doc.miss{border-left-color:var(--miss)}
+  .doc .row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .doc h3{margin:0;font-size:.98rem}.req{font-size:.68rem;color:var(--muted)}
+  .badge{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:4px 9px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+  .badge.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-line)}
+  .badge.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line)}
+  .badge.miss{color:var(--miss);background:var(--miss-bg);border:1px solid var(--miss-line)}
+  .badge.idle{color:var(--idle);background:var(--idle-bg);border:1px solid var(--idle-line)}
+  .updated{font-size:.7rem;color:var(--muted)}
+  .files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto}
+  .files li{font-size:.79rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);padding-left:15px;position:relative;word-break:break-all}
+  .files li::before{content:"›";position:absolute;left:2px;color:var(--accent);font-weight:700}
+  .files li .dt{color:var(--muted)}
+  .doc .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:7px;margin-top:2px}
+  .doc .foot .note{font-size:.77rem;color:var(--muted)}
+  .rm{border:none;background:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:2px 4px}.rm:hover{color:var(--miss)}
+  .add,.other{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin-top:16px}
+  .add h2,.other h2{margin:0 0 10px;font-size:1rem}
+  .add .fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .add input[type=text]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem}
+  .add input.lbl{min-width:180px}.add input.kw{min-width:200px;flex:1}
+  .add label.chk{font-size:.82rem;color:var(--muted);display:flex;gap:5px;align-items:center}
+  .other .files li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .other select{font-size:.75rem;border:1px solid var(--line);border-radius:7px;padding:3px 6px}
+  .guide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:20px}
+  .guide h2{margin:0 0 8px;font-size:1rem}.guide h4{margin:12px 0 4px;font-size:.86rem;color:var(--accent)}
+  .guide ul{margin:4px 0;padding-left:18px}.guide li{font-size:.85rem;margin-bottom:4px}
+  footer{margin-top:22px;font-size:.75rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+  .doc.compact{flex-direction:row;align-items:center;gap:11px;padding:12px 14px;border-left-width:3px;border-left-color:var(--line)}
+  .doc.compact h3{font-size:.92rem;margin:0}
+  .doc.compact .req{margin:0}
+  .cdot{width:9px;height:9px;border-radius:50%;background:var(--idle);flex:0 0 auto}
+  .doc.compact.opt .cdot{background:var(--line)}
+  .themebtn{position:absolute;top:22px;right:20px;width:38px;height:38px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer;font-size:1.05rem;line-height:1}
+  .themebtn:hover{border-color:var(--accent)}
+  [data-theme="dark"]{--bg:#0f1520;--card:#161e2b;--ink:#e7ebf2;--muted:#9aa6b6;--line:#28323f;--accent:#818cf8;--accent-soft:#20263f;--ok:#6ee7a8;--ok-bg:#0f2b1e;--ok-line:#1c4732;--warn:#fbbf24;--warn-bg:#332612;--warn-line:#4a3814;--miss:#f87171;--miss-bg:#3a1a1a;--miss-line:#5a2626;--idle:#93a1b3;--idle-bg:#1b2431;--idle-line:#2a3340}
+  [data-theme="dark"] .vault{background:linear-gradient(180deg,#171f2e,#141b28);border-color:#2a3550}
+  @media print{.toolbar,.drop,.add,.rm,.other select,.btn,.vault,.themebtn{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="themebtn" id="themeToggle" title="Toggle dark / light mode" aria-label="Toggle dark or light mode">🌙</button>
+  <header class="top">
+    <h1>H-1B — Document Vault &amp; Organizer</h1>
+    <div class="sub">For new H-1B petitions, extensions, and transfers. Pick a permanent folder, pull in files from anywhere, and the tool sorts them, tracks freshness, and builds lawyer-ready packages.</div>
+    <div style="margin-top:10px;font-size:.88rem;color:var(--muted)">
+      Case type:
+      <select id="caseType" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.85rem">
+        <option value="extension">H-1B extension (same employer)</option>
+        <option value="transfer">H-1B transfer (change employer)</option>
+        <option value="initial">H-1B initial / cap (first petition)</option>
+      </select>
+      <span id="caseNote"></span>
+    </div>
+    <div class="privacy">🔒 Everything stays on your device — no files are uploaded. Your vault is a real folder on your own computer.</div>
+  </header>
+
+  <div class="vault" id="vaultBar">
+    <div class="vrow">
+      <div class="vstate" id="vstate"><span class="dot off"></span>No vault folder set</div>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="newVault">① Create new folder</button>
+        <button class="btn ghost" id="setVault">…or open an existing one</button>
+        <button class="btn go" id="addToVault" disabled>② Add files from anywhere</button>
+        <button class="btn subtle" id="refreshVault" disabled>↻</button>
+      </div>
+    </div>
+    <div class="steps"><b>How it works:</b> <span class="stp" id="stp1">① make (or open) one folder</span> → <span class="stp" id="stp2">② add your files (auto-sorted &amp; remembered)</span> → <span class="stp" id="stp3">③ click <b>Build package</b></span>. Your files always stay in your folder.</div>
+    <div class="vhint" id="vhint" style="margin-top:6px">Needs Chrome or Edge to remember your folder. Nothing is ever uploaded.</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn go" id="pkgVault">③ 📦 Build package</button>
+    <span class="limit">Max size <input type="number" id="limitMB" value="25" min="1" step="1"> MB/file</span>
+    <details class="menu">
+      <summary>More tools ▾</summary>
+      <div class="menulist">
+        <button class="btn" id="tmpl">Download empty folder structure (.zip)</button>
+        <button class="btn" id="csv">Export checklist (CSV)</button>
+        <button class="btn" id="save">Save my setup</button>
+        <button class="btn" id="load">Load a saved setup</button>
+        <hr>
+        <button class="btn" id="pickFolder">Check a folder (don't save)</button>
+        <button class="btn" id="pickFiles">Check files / ZIPs (don't save)</button>
+        <button class="btn" id="clear">Clear the view</button>
+      </div>
+    </details>
+    <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+    <input type="file" id="fileInput" multiple hidden>
+    <input type="file" id="cfgInput" accept=".json" hidden>
+  </div>
+
+  <div class="drop" id="drop"><b>Drag &amp; drop</b> PDFs, photos, or ZIPs here. Photos — including <b>iPhone HEIC</b>, JPG, and PNG — are turned into PDF pages automatically when you build your package. Word/Excel files should be exported to PDF first.</div>
+
+  <section class="summary">
+    <div>
+      <div class="prog-label">Required documents ready</div>
+      <div class="prog-count"><span id="count">0</span><small>/<span id="total">0</span></small></div>
+      <div class="bar"><span id="progbar"></span></div>
+      <div class="scan" id="scan">Set your vault folder to begin — then add files from anywhere and they'll be filed and remembered.</div>
+    </div>
+    <div style="text-align:right;font-size:.78rem;color:var(--muted);max-width:240px">
+      Auto-detected by name. “Last updated” comes from each file's date. Wrong guess? Re-file it under “Other files”.
+    </div>
+  </section>
+
+  <h2 class="sec">Required <span class="small">must-have for most extensions</span></h2>
+  <div class="grid" id="gridReq"></div>
+  <h2 class="sec">Recommended / if applicable <span class="small">depends on your case</span></h2>
+  <div class="grid" id="gridOpt"></div>
+
+  <div class="other" id="otherBox" style="display:none">
+    <h2>Other files <span id="otherCount" style="color:var(--muted);font-weight:500;font-size:.85rem"></span></h2>
+    <ul class="files" id="otherList"></ul>
+    <div class="req" style="margin-top:6px">Didn't match a category. File each one with the dropdown (moves it in your vault too).</div>
+  </div>
+
+  <div class="add">
+    <h2>Add your own category</h2>
+    <div class="fields">
+      <input type="text" class="lbl" id="newLabel" placeholder="Category name (e.g. Marriage certificate)">
+      <input type="text" class="kw" id="newKw" placeholder="Match words, comma-separated">
+      <label class="chk"><input type="checkbox" id="newReq"> Required</label>
+      <button class="btn" id="addBtn">Add</button>
+    </div>
+  </div>
+
+  <div class="guide">
+    <h2>What an H-1B extension usually needs</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin:2px 0 6px">General guidance — your attorney's list governs. Confirm with your lawyer/employer.</p>
+    <h4>You (the beneficiary) typically provide</h4>
+    <ul>
+      <li>Passport (bio page + U.S. visa stamps), most recent I-94, current/prior I-797 approvals.</li>
+      <li>Recent pay stubs (2–3 months), W-2s and tax returns (2–3 years).</li>
+      <li>Degree certificates + official transcripts (credential evaluation if foreign).</li>
+      <li>Updated résumé/CV and an employment verification letter.</li>
+      <li>If applicable: EAD cards, prior I-20/DS-2019, I-140 approval, dependent (H-4) marriage/birth certificates.</li>
+    </ul>
+    <h4>Employer / attorney usually prepare</h4>
+    <ul><li>Form I-129 + H Supplement, certified LCA, employer support letter (plus org chart / financials if asked).</li></ul>
+  </div>
+
+  <footer>Personal organizing aid, not legal advice. Files never leave your device. Vault requires Chrome or Edge; other browsers can still check files and download a package ZIP.
+    <br><span style="opacity:.75">Version 1.2 · build 2026-07-15 — auto day/night theme, compact checklist, in-browser photo→PDF (incl. iPhone HEIC), flags non-PDF files. (No AI; nothing leaves your device.)</span></footer>
+</div>
+
+<script>
+function C(id,label,required,min,pattern,note){return {id,label,required,min,pattern,note};}
+let categories=[
+  C("passport","Passport",true,1,"passport","Bio page + all U.S. visa stamp pages."),
+  C("visa","U.S. visa stamps",true,1,"visa","Current and prior visa foils."),
+  C("i94","Most recent I-94",true,1,"i[-_ ]?94","From the CBP I-94 website."),
+  C("h1b","H-1B / I-797 approval notice(s)",true,1,"h[-_ ]?1b|i[-_ ]?797a|approval[ _-]?notice","Current and prior approvals."),
+  C("i140","I-140 approval (if GC pending)",false,1,"i[-_ ]?140|i[-_ ]?797c","Only if a green card is in process."),
+  C("ead","EAD card(s) (if any)",false,1,"\\bead\\b|employment[ _-]?authoriz","OPT / STEM / AoS cards."),
+  C("i20","I-20 / DS-2019 (prior status)",false,1,"i[-_ ]?20\\b|ds[-_ ]?2019","F-1 / J-1 history."),
+  C("paystubs","Recent pay stubs (2–3 mo)",true,2,"payslip|paystub|earnings|pay[ _-]?statement","Most recent months."),
+  C("w2","W-2 forms (2–3 yrs)",false,1,"\\bw[-_ ]?2\\b","Recent years."),
+  C("tax","Tax returns (2–3 yrs)",false,1,"1040|tax[ _-]?return","Recent years."),
+  C("empletter","Employment verification letter",true,1,"employment[ _-]?(letter|verification|reference)|verification[ _-]?letter|\\bvoe\\b","From your employer/HR."),
+  C("resume","Updated résumé / CV",true,1,"resume|\\bcv\\b","Current version."),
+  C("diploma","Diplomas / degree certificates",true,1,"diploma|degree|certificate","Highest degree(s)."),
+  C("transcript","Official transcripts",true,1,"transcript","From your university."),
+  C("credential","Foreign degree evaluation",false,1,"credential|evaluation|equivalen|\\bwes\\b","Only if degree is non-U.S."),
+  C("dependents","Dependent (H-4) documents",false,1,"marriage|birth[ _-]?cert|\\bh[-_ ]?4\\b|dependent","Marriage/birth certificates.")
+];
+let loaded=[], overrides={}, liveMode=false;
+let vaultHandle=null;                    // FileSystemDirectoryHandle
+const FSA = ('showDirectoryPicker' in window);
+
+const IGNORE=n=>!n||n===".DS_Store"||n.startsWith("._")||n==="Thumbs.db"||n.endsWith("/");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const folderName=l=>l.replace(/[\\/:*?"<>|]/g,"-").replace(/\s+/g," ").trim();
+const reOf=c=>{try{return new RegExp(c.pattern||"$^","i");}catch(e){return /$^/;}};
+const fmtDate=ms=>ms?new Date(ms).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):"";
+const fmtMB=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+const today=()=>new Date().toISOString().slice(0,10);
+async function getBytes(it){return it.file?await it.file.arrayBuffer():await it.zipEntry.async("arraybuffer");}
+
+// ---- tiny IndexedDB to remember the vault handle across sessions ----
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("h1bvault",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function idbSet(k,v){try{const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}catch(e){}}
+async function idbGet(k){try{const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("kv","readonly");const rq=t.objectStore("kv").get(k);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);});}catch(e){return null;}}
+
+async function perm(handle,rw){try{const o={mode:rw?"readwrite":"read"};
+  if((await handle.queryPermission(o))==="granted")return true;
+  if((await handle.requestPermission(o))==="granted")return true;}catch(e){}return false;}
+
+function classify(name,path){
+  const low=name.toLowerCase(); if(overrides[low])return overrides[low];
+  const p=(path||name).toLowerCase();
+  for(const c of categories){const f=folderName(c.label).toLowerCase(); if(f&&(p.includes("/"+f+"/")||p.startsWith(f+"/")))return c.id;}
+  for(const c of categories){if(reOf(c).test(name))return c.id;}
+  return null;
+}
+async function readZip(blob,depth){try{const zip=await JSZip.loadAsync(blob);
+  for(const e of Object.values(zip.files)){if(e.dir)continue;const base=e.name.split("/").pop();if(IGNORE(base))continue;
+    if(/\.zip$/i.test(base)&&depth<4){await readZip(await e.async("blob"),depth+1);}
+    else loaded.push({name:base,path:e.name,zipEntry:e,mtime:e.date?e.date.getTime():0,size:(e._data&&e._data.uncompressedSize)||0});}}catch(e){}}
+async function addFiles(list){liveMode=true;setScan("Reading files…");
+  for(const f of list){const base=f.name,rel=f.webkitRelativePath||f.name;if(IGNORE(base))continue;
+    if(/\.zip$/i.test(base))await readZip(f,0);else loaded.push({name:base,path:rel,file:f,mtime:f.lastModified,size:f.size});}
+  recompute();}
+
+// ---- VAULT: scan, set, restore, file-into ----
+async function scanDir(dir,prefix,acc){
+  for await (const [name,handle] of dir.entries()){
+    if(name.startsWith("_Packages"))continue;
+    if(handle.kind==="directory"){await scanDir(handle,prefix+name+"/",acc);}
+    else{if(IGNORE(name))continue;const f=await handle.getFile();
+      acc.push({name,path:prefix+name,file:f,mtime:f.lastModified,size:f.size,parent:dir,handle});}
+  }
+}
+async function scanVault(){
+  if(!vaultHandle)return;
+  if(!await perm(vaultHandle,false)){setScan("Permission needed to read your vault.");return;}
+  setScan("Reading your vault…"); loaded=[]; liveMode=true;
+  try{await scanDir(vaultHandle,"",loaded);}catch(e){}
+  recompute();
+}
+function setVaultState(){
+  const on=!!vaultHandle;
+  document.getElementById("vstate").innerHTML=`<span class="dot ${on?'on':'off'}"></span>`+
+    (on?`Your folder: <small>${esc(vaultHandle.name)}</small>`:"No folder yet — click ① Create new folder");
+  document.getElementById("addToVault").disabled=!on;
+  document.getElementById("refreshVault").disabled=!on;
+}
+async function setVault(){
+  if(!FSA){alert("Setting a permanent vault needs Chrome or Edge. You can still check files and build a package ZIP.");return;}
+  try{vaultHandle=await window.showDirectoryPicker({mode:"readwrite"});}catch(e){return;}
+  await idbSet("vault",vaultHandle); setVaultState(); await scanVault();
+}
+async function restoreVault(){
+  if(!FSA)return; const h=await idbGet("vault"); if(!h)return;
+  vaultHandle=h; setVaultState();
+  // permission usually needs a gesture; show a reconnect prompt
+  if(await perm(vaultHandle,false)){await scanVault();}
+  else{document.getElementById("vhint").innerHTML=
+    `Found your saved vault “<b>${esc(vaultHandle.name)}</b>”. <a href="#" id="reconnect">Click to reconnect</a> and load it.`;
+    const rc=document.getElementById("reconnect"); if(rc)rc.onclick=async(ev)=>{ev.preventDefault(); if(await perm(vaultHandle,true))await scanVault();};}
+}
+async function fileIntoVault(fileList){
+  if(!vaultHandle){alert("Set your vault folder first.");return;}
+  if(!await perm(vaultHandle,true)){alert("Permission to write to the vault was not granted.");return;}
+  let n=0,unsorted=0;
+  for(const f of fileList){
+    if(IGNORE(f.name))continue;
+    const cat=classify(f.name,f.name);
+    const sub= cat? folderName(categories.find(c=>c.id===cat).label) : "_Unsorted";
+    if(!cat)unsorted++;
+    try{
+      const dir=await vaultHandle.getDirectoryHandle(sub,{create:true});
+      const fh=await dir.getFileHandle(f.name,{create:true});
+      const w=await fh.createWritable(); await w.write(await f.arrayBuffer()); await w.close(); n++;
+    }catch(e){}
+  }
+  await scanVault();
+  setScan(`Filed ${n} file(s) into your vault${unsorted?` · ${unsorted} went to _Unsorted (rename or re-file them)`:""}.`,true);
+}
+
+function recompute(){
+  const seen=new Set();
+  loaded=loaded.filter(f=>{const k=(f.path+"|"+f.name).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
+  const map={};categories.forEach(c=>map[c.id]=[]);const other=[];
+  loaded.forEach(f=>{const cat=classify(f.name,f.path);if(cat&&map[cat])map[cat].push(f);else other.push(f);});
+  render(map,other);
+}
+function card(c,map){
+  if(!liveMode){ // calm first-run: one compact row per category
+    return `<div class="doc compact ${c.required?'':'opt'}"><span class="cdot"></span>
+      <div><h3>${esc(c.label)}</h3><div class="req">${c.required?"Required":"If applicable"}</div></div></div>`;
+  }
+  let status,badge,upd="";const found=map[c.id]||[];
+  if(found.length>=c.min){status="ok";badge="Present ("+found.length+")";}
+  else if(found.length>0){status="warn";badge="Partial ("+found.length+"/"+c.min+")";}
+  else{status=c.required?"miss":"idle";badge=c.required?"Missing":"Not added";}
+  const filesHtml=(found.length?found:[]).map(f=>`<li>${esc(f.name)} <span class="dt">· ${fmtDate(f.mtime)}</span></li>`).join("")||`<li style="color:var(--muted)">—</li>`;
+  if(found.length){const nw=Math.max(...found.map(f=>f.mtime||0));if(nw)upd=`Last updated ${fmtDate(nw)}`;}
+  return `<div class="doc ${status}"><div class="row"><div><h3>${esc(c.label)}</h3>
+    <div class="req">${c.required?"Required":"If applicable"}${c.min>1?" · need "+c.min:""}</div></div>
+    <span class="badge ${status}">${badge}</span></div>
+    <ul class="files">${filesHtml}</ul>
+    <div class="foot"><span class="note">${esc(upd||c.note||"")}</span><button class="rm" data-rm="${c.id}" title="Remove">✕</button></div></div>`;
+}
+function render(map,other){
+  map=map||{};const req=categories.filter(c=>c.required),opt=categories.filter(c=>!c.required);
+  document.getElementById("gridReq").innerHTML=req.map(c=>card(c,map)).join("");
+  document.getElementById("gridOpt").innerHTML=opt.map(c=>card(c,map)).join("");
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{categories=categories.filter(c=>c.id!==b.dataset.rm);recompute();});
+  const done=req.filter(c=>(map[c.id]||[]).length>=c.min).length;
+  document.getElementById("count").textContent=liveMode?done:0;
+  document.getElementById("total").textContent=req.length;
+  const pb=document.getElementById("progbar");
+  pb.style.width=req.length?Math.round((liveMode?done:0)/req.length*100)+"%":"0%";
+  pb.style.background=(liveMode&&done===req.length)?"var(--ok)":"var(--warn)";
+  // de-emphasize Build package until there are files to package
+  const pkg=document.getElementById("pkgVault"); if(pkg)pkg.className=(liveMode&&loaded.length)?"btn go":"btn subtle";
+  // light up the current step in the "How it works" line
+  const cur=loaded.length?3:(vaultHandle?2:1);
+  [1,2,3].forEach(n=>{const el=document.getElementById("stp"+n);if(el){el.classList.toggle("active",n===cur);el.classList.toggle("done",n<cur);}});
+  const box=document.getElementById("otherBox");
+  if(liveMode&&other&&other.length){box.style.display="";
+    document.getElementById("otherCount").textContent="("+other.length+")";
+    const opts=categories.map(c=>`<option value="${c.id}">${esc(c.label)}</option>`).join("");
+    document.getElementById("otherList").innerHTML=other.map(f=>`<li><span>${esc(f.name)} <span class="dt">· ${fmtDate(f.mtime)}</span></span>
+      <select data-assign="${esc(f.name).toLowerCase()}"><option value="">— file as… —</option>${opts}</select></li>`).join("");
+    document.querySelectorAll("[data-assign]").forEach(s=>s.onchange=()=>{if(s.value){overrides[s.dataset.assign]=s.value;recompute();}});
+  }else box.style.display="none";
+  if(liveMode)setScan(`${done}/${req.length} required ready · ${loaded.length} files${vaultHandle?" in vault “"+vaultHandle.name+"”":""}`+(other&&other.length?` · ${other.length} to file`:""),true);
+}
+function setScan(t,big){const s=document.getElementById("scan");s.textContent=t;s.classList.toggle("big",!!big);}
+
+// ---- PACKAGE BUILDER (merge each category -> size-capped PDF) ----
+function catsInOrder(){const map={};categories.forEach(c=>map[c.id]=[]);
+  loaded.forEach(f=>{const cat=classify(f.name,f.path);if(cat&&map[cat])map[cat].push(f);});
+  return categories.map((c,i)=>({c,i,items:map[c.id]})).filter(x=>x.items.length);}
+async function mergeItems(items){const {PDFDocument}=PDFLib;const out=await PDFDocument.create();const extras=[];const flagged=[];let added=0;
+  async function embedImg(bytes,isPng){const im=isPng?await out.embedPng(bytes):await out.embedJpg(bytes);const p=out.addPage([im.width,im.height]);p.drawImage(im,{x:0,y:0,width:im.width,height:im.height});added++;}
+  for(const it of items.slice().sort((a,b)=>a.name.localeCompare(b.name))){
+    const bytes=await getBytes(it);const low=it.name.toLowerCase();
+    try{
+      if(low.endsWith(".pdf")){const s=await PDFDocument.load(bytes,{ignoreEncryption:true});const pg=await out.copyPages(s,s.getPageIndices());pg.forEach(p=>out.addPage(p));added++;}
+      else if(/\.jpe?g$/i.test(low)){await embedImg(bytes,false);}
+      else if(low.endsWith(".png")){await embedImg(bytes,true);}
+      else if(/\.(heic|heif)$/i.test(low)){ // iPhone photos → convert to JPEG then embed
+        if(!window.heic2any){extras.push({name:it.name,bytes:new Uint8Array(bytes)});flagged.push(it.name+" — HEIC converter didn't load; export it to JPG or PDF");continue;}
+        const j=await heic2any({blob:new Blob([bytes],{type:"image/heic"}),toType:"image/jpeg",quality:0.75});
+        const jb=Array.isArray(j)?j[0]:j;await embedImg(await jb.arrayBuffer(),false);}
+      else {extras.push({name:it.name,bytes:new Uint8Array(bytes)});flagged.push(it.name+" — please export it to PDF first (e.g. File → Save as PDF)");}
+    }catch(e){extras.push({name:it.name,bytes:new Uint8Array(bytes)});flagged.push(it.name+" — couldn't be converted; add it as a PDF");}
+  }
+  return {pdfBytes:added?await out.save():null,extras,flagged};
+}
+async function splitToLimit(bytes,limit){if(bytes.length<=limit)return [bytes];
+  const {PDFDocument}=PDFLib;const src=await PDFDocument.load(bytes);const n=src.getPageCount();
+  const parts=Math.ceil(bytes.length/limit),per=Math.ceil(n/parts),out=[];
+  for(let s=0;s<n;s+=per){const d=await PDFDocument.create();const idx=[];for(let k=s;k<Math.min(s+per,n);k++)idx.push(k);
+    const pg=await d.copyPages(src,idx);pg.forEach(p=>d.addPage(p));out.push(await d.save());}
+  return out;}
+let pkgFlagged=[];
+async function buildPackage(){
+  if(!loaded.length){alert("Load your documents first (set a vault or check a folder).");return null;}
+  const limit=Math.max(1,parseInt(document.getElementById("limitMB").value||"25",10))*1048576;
+  const groups=catsInOrder();const outFiles=[];const rows=[];const allFlagged=[];let ci=0;
+  for(const g of groups){ci++;const num=String(ci).padStart(2,"0");const label=folderName(g.c.label);
+    setScan(`Building ${num} – ${g.c.label}…`,true);
+    const {pdfBytes,extras,flagged}=await mergeItems(g.items);let pages=0,sizeTxt="—";
+    (flagged||[]).forEach(f=>allFlagged.push(g.c.label+": "+f));
+    if(pdfBytes){const {PDFDocument}=PDFLib;pages=(await PDFDocument.load(pdfBytes)).getPageCount();
+      const parts=await splitToLimit(pdfBytes,limit);
+      if(parts.length===1){outFiles.push({name:`${num} - ${label}.pdf`,bytes:parts[0]});sizeTxt=fmtMB(parts[0].length);}
+      else{parts.forEach((p,k)=>outFiles.push({name:`${num} - ${label} - Part ${k+1} of ${parts.length}.pdf`,bytes:p}));sizeTxt=parts.length+" parts";}}
+    extras.forEach(x=>outFiles.push({name:`${num} - ${label} - ${x.name}`,bytes:x.bytes}));
+    const nw=Math.max(...g.items.map(f=>f.mtime||0));
+    rows.push({num,label:g.c.label,files:g.items.length,pages,size:sizeTxt,updated:fmtDate(nw),req:g.c.required});}
+  const missing=categories.filter(c=>c.required&&!groups.find(g=>g.c.id===c.id)).map(c=>c.label);
+  pkgFlagged=allFlagged;
+  outFiles.unshift({name:"00 - INDEX.html",bytes:new TextEncoder().encode(indexHtml(rows,missing,allFlagged))});
+  return outFiles;
+}
+function indexHtml(rows,missing,flagged){const d=new Date().toLocaleString();
+  const tr=rows.map(r=>`<tr><td>${r.num}</td><td>${esc(r.label)}</td><td>${r.req?"Required":"If applicable"}</td>
+    <td style="text-align:center">${r.files}</td><td style="text-align:center">${r.pages||"—"}</td>
+    <td style="text-align:center">${esc(r.size)}</td><td style="text-align:center">${esc(r.updated)}</td></tr>`).join("");
+  const miss=missing.length?`<p style="color:#b91c1c"><b>Still missing (required):</b> ${missing.map(esc).join(", ")}</p>`:`<p style="color:#15803d"><b>All required categories present.</b></p>`;
+  const flag=(flagged&&flagged.length)?`<p style="color:#b45309"><b>Not merged into a PDF — add these as PDFs:</b><br>${flagged.map(esc).join("<br>")}</p>`:"";
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Package Index</title>
+  <style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#1f2430}
+  h1{font-size:20px;margin:0 0 4px}.m{color:#5b6472;font-size:13px}table{border-collapse:collapse;width:100%;margin-top:14px;font-size:13px}
+  th,td{border-bottom:1px solid #e4e7ec;padding:7px 8px;text-align:left}th{background:#4f46e5;color:#fff}</style></head>
+  <body><h1>H-1B Extension — Document Package</h1><div class="m">Prepared: <b>${esc(d)}</b> · ${rows.length} categories · size cap ${document.getElementById("limitMB").value} MB/file</div>
+  ${miss}${flag}<table><thead><tr><th>#</th><th>Document</th><th>Type</th><th>Files</th><th>Pages</th><th>Size</th><th>Last updated</th></tr></thead><tbody>${tr}</tbody></table>
+  <p class="m">Generated locally. Organizing aid, not legal advice — confirm the required list with your attorney.</p></body></html>`;
+}
+function dl(bytes,name,type){const blob=bytes instanceof Blob?bytes:new Blob([bytes],{type:type||"application/octet-stream"});
+  const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+async function writePackageToVault(files){
+  const pkg=await vaultHandle.getDirectoryHandle("_Packages",{create:true});
+  const dir=await pkg.getDirectoryHandle(`H1B-Package_${today()}`,{create:true});
+  for(const f of files){const fh=await dir.getFileHandle(f.name,{create:true});const w=await fh.createWritable();await w.write(f.bytes);await w.close();}
+  return `_Packages/H1B-Package_${today()}`;
+}
+document.getElementById("pkgVault").onclick=async()=>{
+  const files=await buildPackage();if(!files)return;
+  const flagMsg=pkgFlagged.length?`\n\n⚠️ ${pkgFlagged.length} file(s) couldn't be merged into a PDF — they're still included as-is. Please add PDF versions when you can (details listed in 00 - INDEX).`:"";
+  if(vaultHandle&&await perm(vaultHandle,true)){
+    try{const path=await writePackageToVault(files);
+      setScan(`Package saved in your vault → ${path} (${files.length} files)${pkgFlagged.length?" · "+pkgFlagged.length+" need a PDF version":""}.`,true);
+      alert(`Saved ${files.length} files into your vault:\n${path}`+flagMsg);return;}catch(e){}
+  }
+  const zip=new JSZip();files.forEach(f=>zip.file(f.name,f.bytes));
+  dl(await zip.generateAsync({type:"blob"}),`H1B-Package_${today()}.zip`);
+  setScan(`Downloaded H1B-Package_${today()}.zip (${files.length} files)${pkgFlagged.length?" · "+pkgFlagged.length+" need a PDF version":""}.`,true);
+  if(pkgFlagged.length)alert(`Package downloaded.`+flagMsg);
+};
+
+async function createVault(){
+  if(!FSA){alert("Creating a permanent vault needs Chrome or Edge. Use “Empty folders (.zip)” to make the folder structure in any browser.");return;}
+  let parent; try{parent=await window.showDirectoryPicker({mode:"readwrite"});}catch(e){return;}
+  let name=prompt("Name your new vault folder (it will be created inside the folder you just picked):","H1B-Document-Vault");
+  if(name===null)return; name=(name||"H1B-Document-Vault").replace(/[\\/:*?"<>|]/g,"-").trim()||"H1B-Document-Vault";
+  try{vaultHandle=await parent.getDirectoryHandle(name,{create:true});}catch(e){alert("Couldn't create the folder: "+e.message);return;}
+  // pre-create a subfolder per category so the structure is ready
+  for(const c of categories){try{await vaultHandle.getDirectoryHandle(folderName(c.label),{create:true});}catch(e){}}
+  await idbSet("vault",vaultHandle); setVaultState();
+  setScan(`Created new vault “${name}” with ${categories.length} category folders. Now add your files.`,true);
+  await scanVault();
+}
+// ---- wiring ----
+document.getElementById("newVault").onclick=createVault;
+document.getElementById("setVault").onclick=setVault;
+document.getElementById("refreshVault").onclick=scanVault;
+document.getElementById("addToVault").onclick=async()=>{
+  if(window.showOpenFilePicker){try{const hs=await window.showOpenFilePicker({multiple:true});
+    const fs=[];for(const h of hs)fs.push(await h.getFile());await fileIntoVault(fs);}catch(e){}}
+  else document.getElementById("fileVaultInput").click();
+};
+const dirInput=document.getElementById("dirInput"),fileInput=document.getElementById("fileInput"),cfgInput=document.getElementById("cfgInput");
+document.getElementById("pickFolder").onclick=()=>dirInput.click();
+document.getElementById("pickFiles").onclick=()=>fileInput.click();
+dirInput.onchange=()=>addFiles([...dirInput.files]);
+fileInput.onchange=()=>addFiles([...fileInput.files]);
+document.getElementById("clear").onclick=()=>{loaded=[];overrides={};liveMode=false;render(null,null);setScan(vaultHandle?"View cleared. Refresh to reload your vault.":"Cleared.");};
+document.getElementById("addBtn").onclick=()=>{const lbl=document.getElementById("newLabel").value.trim();if(!lbl)return;
+  const kw=document.getElementById("newKw").value.trim();const e2=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const pat=kw?kw.split(",").map(s=>s.trim()).filter(Boolean).map(e2).join("|")
+    :lbl.toLowerCase().split(/\s+/).filter(w=>w.length>2&&!/^(the|and|for|copy|all|of)$/.test(w)).map(e2).join("|");
+  categories.push(C("u"+Date.now(),lbl,document.getElementById("newReq").checked,1,pat||lbl.toLowerCase(),"Custom category."));
+  document.getElementById("newLabel").value="";document.getElementById("newKw").value="";document.getElementById("newReq").checked=false;recompute();};
+document.getElementById("tmpl").onclick=async()=>{const zip=new JSZip();let rd="H-1B EXTENSION — FOLDERS\n\n";
+  categories.forEach(c=>{const fn=folderName(c.label);zip.folder(fn).file("_put "+fn+" here.txt",(c.required?"[REQUIRED] ":"[If applicable] ")+c.label);rd+=(c.required?"[REQUIRED] ":"[If applicable] ")+c.label+" -> /"+fn+"\n";});
+  zip.file("README.txt",rd);dl(await zip.generateAsync({type:"blob"}),"H1B-Extension-Folders.zip");};
+document.getElementById("csv").onclick=()=>{const map={};categories.forEach(c=>map[c.id]=[]);
+  loaded.forEach(f=>{const cat=classify(f.name,f.path);if(cat&&map[cat])map[cat].push(f);});
+  let rows=[["Category","Required","Status","Last updated","Files"]];
+  categories.forEach(c=>{const a=map[c.id]||[];const n=a.length;const st=!liveMode?"not checked":n>=c.min?"Present":n>0?"Partial":c.required?"MISSING":"not added";
+    rows.push([c.label,c.required?"Yes":"If applicable",st,a.length?fmtDate(Math.max(...a.map(f=>f.mtime||0))):"",a.map(f=>f.name).join("; ")]);});
+  dl(new Blob([rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}),"H1B-checklist.csv");};
+document.getElementById("save").onclick=()=>dl(new Blob([JSON.stringify({v:3,categories,overrides},null,2)],{type:"application/json"}),"H1B-organizer-setup.json");
+document.getElementById("load").onclick=()=>cfgInput.click();
+cfgInput.onchange=()=>{const f=cfgInput.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);if(Array.isArray(j.categories))categories=j.categories;overrides=j.overrides||{};recompute();setScan("Setup loaded.");}catch(e){alert("Could not read that setup file.");}};r.readAsText(f);};
+const drop=document.getElementById("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();if(ev!=="drop")drop.classList.remove("drag");}));
+drop.addEventListener("drop",e=>{drop.classList.remove("drag");const fs=[...(e.dataTransfer?.files||[])];if(fs.length)addFiles(fs);});
+
+// ---- tiny localStorage helpers (used by the theme toggle) ----
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k);}catch(e){}};
+
+// ===================== CASE TYPE (initial / extension / transfer) =====================
+const REQ_BY_CASE={
+  extension:["passport","i94","h1b","paystubs","empletter","resume","diploma","transcript"],
+  transfer:["passport","i94","h1b","paystubs","empletter","resume","diploma","transcript"],
+  initial:["passport","i94","diploma","transcript","resume","i20","ead"]
+};
+const CASE_NOTE={
+  extension:"— includes your current H-1B approval and recent pay stubs.",
+  transfer:"— like an extension: current H-1B approval + recent pay stubs from your current employer.",
+  initial:"— first petition (often from F-1/OPT): degrees, transcripts, I-20s and OPT EAD matter; no prior H-1B approval yet."
+};
+function applyCase(t){const req=REQ_BY_CASE[t]||REQ_BY_CASE.extension;
+  categories.forEach(c=>{if(REQ_BY_CASE.extension.includes(c.id)||REQ_BY_CASE.initial.includes(c.id))c.required=req.includes(c.id);});
+  const note=document.getElementById("caseNote"); if(note)note.textContent=CASE_NOTE[t]||"";
+  recompute();}
+document.getElementById("caseType").onchange=function(){applyCase(this.value);};
+
+if(!FSA){document.getElementById("vhint").innerHTML="⚠️ This browser doesn't support a permanent vault (use Chrome or Edge for that). You can still <b>check a folder</b>, sort files, and <b>build a package ZIP</b> below.";}
+// close the "More tools" menu after any item is clicked
+document.querySelectorAll(".menulist .btn").forEach(b=>b.addEventListener("click",()=>{const d=b.closest("details");if(d)d.open=false;}));
+// theme: Auto (by time of day) / Light / Dark — remembered on this device
+let themePref=lsGet("themePref")||"auto";               // auto | light | dark
+function autoTheme(){const h=new Date().getHours();return (h>=19||h<7)?"dark":"light";} // day 7:00–18:59 light, else dark
+function effectiveTheme(){return themePref==="auto"?autoTheme():themePref;}
+function renderTheme(){
+  document.documentElement.dataset.theme=effectiveTheme();
+  const b=document.getElementById("themeToggle");if(!b)return;
+  if(themePref==="auto"){b.textContent="🌓";b.title="Theme: Auto — light by day, dark at night (click for Light)";}
+  else if(themePref==="light"){b.textContent="☀️";b.title="Theme: Light (click for Dark)";}
+  else{b.textContent="🌙";b.title="Theme: Dark (click for Auto)";}
+}
+function cycleTheme(){themePref=themePref==="auto"?"light":themePref==="light"?"dark":"auto";lsSet("themePref",themePref);renderTheme();}
+document.getElementById("themeToggle").onclick=cycleTheme;
+renderTheme();
+setInterval(()=>{if(themePref==="auto")renderTheme();},60000); // re-check every minute so it flips at sunrise/sunset while open
+setVaultState(); applyCase("extension"); render(null,null); restoreVault();
+</script>
+</body>
+</html>
