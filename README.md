@@ -2,7 +2,7 @@
 
 A single-file, privacy-first web app that helps people gather, organize, track, and package the documents a U.S. H‑1B petition needs (initial/cap, extension, or transfer). Pure front-end — no backend, no build step, **nothing ever leaves the device**.
 
-**Live app:** `https://<your-username>.github.io/<repo-name>/` (fill in after you deploy — see below)
+**Live app:** `https://chadakarn23cs.github.io/H-B-document-management-tool/` (fill in after you deploy — see below)
 
 ## What it does
 
@@ -27,7 +27,7 @@ This repo is already static and Pages-ready (`index.html` at the root, `.nojekyl
 1. Create a new repository on github.com (e.g. `h1b-doc-organizer`), **Public**.
 2. Click **Add file → Upload files**, drag in everything from this folder (`index.html`, `README.md`, `LICENSE`, `.nojekyll`, `docs/`), and **Commit**.
 3. Go to **Settings → Pages**. Under **Build and deployment → Source**, choose **Deploy from a branch**, pick your branch (`main`) and folder **/ (root)**, then **Save**.
-4. Wait ~1 minute, then your app is live at `https://<your-username>.github.io/<repo-name>/`.
+4. Wait ~1 minute, then your app is live at `https://chadakarn23cs.github.io/H-B-document-management-tool/`.
 
 ### Option B — command line (from this folder)
 ```bash
@@ -36,7 +36,7 @@ git init
 git add -A
 git commit -m "H-1B Document Vault & Organizer"
 git branch -M main
-git remote add origin https://github.com/<your-username>/<repo-name>.git
+git remote add origin https://github.com/Chadakarn23CS/H-B-document-management-tool.git
 git push -u origin main
 ```
 Then enable Pages as in step 3 above. (If you have the GitHub CLI: `gh repo create <repo-name> --public --source=. --push` does the create + push in one line.)
