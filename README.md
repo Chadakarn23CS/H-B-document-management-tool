@@ -2,7 +2,12 @@
 
 A single-file, privacy-first web app that helps people gather, organize, track, and package the documents a U.S. H‑1B petition needs (initial/cap, extension, or transfer). Pure front-end — no backend, no build step, **nothing ever leaves the device**.
 
-**Live app:** `https://chadakarn23cs.github.io/H-B-document-management-tool/` (fill in after you deploy — see below)
+## Use it — no install, no sign-up
+
+**Anyone (no GitHub or git needed):** just open the link in Chrome or Edge →
+### 👉 https://chadakarn23cs.github.io/H-B-document-management-tool/
+
+**Prefer to keep it fully offline?** On the repo page click **Code → Download ZIP** (or download `index.html`), then double-click `index.html`. Everything works locally; the "remember my folder" vault works best on the link above.
 
 ## What it does
 
@@ -19,34 +24,9 @@ Nothing is uploaded, ever. All file reading, sorting, and packaging happen local
 
 ---
 
-## Deploy to GitHub Pages (about 5 minutes)
+## Host your own copy (optional — for developers)
 
-This repo is already static and Pages-ready (`index.html` at the root, `.nojekyll` included).
-
-### Option A — GitHub website (no command line)
-1. Create a new repository on github.com (e.g. `h1b-doc-organizer`), **Public**.
-2. Click **Add file → Upload files**, drag in everything from this folder (`index.html`, `README.md`, `LICENSE`, `.nojekyll`, `docs/`), and **Commit**.
-3. Go to **Settings → Pages**. Under **Build and deployment → Source**, choose **Deploy from a branch**, pick your branch (`main`) and folder **/ (root)**, then **Save**.
-4. Wait ~1 minute, then your app is live at `https://chadakarn23cs.github.io/H-B-document-management-tool/`.
-
-### Option B — command line (from this folder)
-```bash
-cd ~/Desktop/Visa/h1b-doc-organizer      # this folder
-git init
-git add -A
-git commit -m "H-1B Document Vault & Organizer"
-git branch -M main
-git remote add origin https://github.com/Chadakarn23CS/H-B-document-management-tool.git
-git push -u origin main
-```
-Then enable Pages as in step 3 above. (If you have the GitHub CLI: `gh repo create <repo-name> --public --source=. --push` does the create + push in one line.)
-
-> HTTPS (which GitHub Pages provides) is required for the vault's File System Access API and IndexedDB, so the "remember my folder" feature works on the live site.
-
-## How people use it
-
-- **Online:** just open the live GitHub Pages link in Chrome or Edge — no install, no sign-up.
-- **Offline / download:** on the repo page click **Code → Download ZIP** (or download `index.html` directly), then double-click `index.html`. Most features work from a local file; the "remember my folder" vault works best on the hosted HTTPS link.
+**Most people don't need this — just use the link at the top.** This section is only if you want to fork and run your own version. The repo is static and GitHub Pages–ready (`index.html` at the root, `.nojekyll` included): push it to your own repo, then **Settings → Pages → Deploy from a branch → `main` / `(root)`**. HTTPS (which Pages provides) is required for the vault's File System Access API and IndexedDB, so the "remember my folder" feature works on the live site.
 
 ## Third-party libraries (loaded from cdnjs)
 
